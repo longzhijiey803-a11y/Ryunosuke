@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💊 薬投入ゲーム - Pill Toss!</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  min-height: 100vh;
+  overflow-x: hidden;
+  color: #fff;
+  user-select: none;
+}
+
+#game-header {
+  text-align: center;
+  padding: 12px;
+  background: rgba(0,0,0,0.4);
+  border-bottom: 2px solid rgba(255,255,255,0.1);
+}
+#game-header h1 {
+  font-size: 1.6em;
+  background: linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff, #ff6b6b);
+  background-size: 200%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 3s linear infinite;
+}
+@keyframes shimmer { 0%{background-position:0%} 100%{background-position:200%} }
+
+#score-bar {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  margin-top: 4px;
+  font-size: 0.85em;
+  color: #aaa;
+}
+#score-bar span { color: #ffd93d; font-weight: 700; }
+
+/* Face Area */
+#face-area {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 280px;
+  position: relative;
+}
+
+#face-container {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  cursor: pointer;
+}
+
+.face {
+  width: 200px;
+  height: 220px;
+  border-radius: 50% 50% 45% 45%;
+  background: var(--skin, #fdbcb4);
+  position: relative;
+  transition: all 0.5s ease;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  overflow: hidden;
+}
+
+.face-effect {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hair {
+  position: absolute;
+  top: -15px; left: -10px; right: -10px;
+  height: 80px;
+  background: var(--hair-color, #3a2a1a);
+  border-radius: 50% 50% 0 0;
+  z-index: 1;
+  transition: all 0.5s;
+}
+
+.eyebrow {
+  position: absolute;
+  width: 35px;
+  height: 8px;
+  background: var(--brow-color, #3a2a1a);
+  border-radius: 10px;
+  top: 70px;
+  z-index: 3;
+  transition: all 0.5s;
+}
+.eyebrow.left { left: 30px; }
+.eyebrow.right { right: 30px; }
+
+.eye {
+  position: absolute;
+  width: var(--eye-w, 36px);
+  height: var(--eye-h, 36px);
+  background: var(--eye-bg, #fff);
+  border-radius: var(--eye-radius, 50%);
+  top: 85px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.5s;
+  overflow: hidden;
+}
+.eye.left { left: 28px; }
+.eye.right { right: 28px; }
+
+.pupil {
+  width: var(--pupil-size, 16px);
+  height: var(--pupil-size, 16px);
+  background: var(--pupil-color, #2c1810);
+  border-radius: 50%;
+  position: relative;
+  transition: all 0.5s;
+}
+.pupil::after {
+  content: '';
+  position: absolute;
+  width: 5px; height: 5px;
+  background: #fff;
+  border-radius: 50%;
+  top: 2px; right: 2px;
+}
+
+.eye-overlay {
+  position: absolute;
+  font-size: var(--eye-emoji-size, 0px);
+  z-index: 4;
+}
+
+.nose {
+  position: absolute;
+  width: 14px;
+  height: 18px;
+  background: var(--nose-color, rgba(0,0,0,0.08));
+  border-radius: 50%;
+  top: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  transition: all 0.5s;
+}
+
+.mouth {
+  position: absolute;
+  width: var(--mouth-w, 50px);
+  height: var(--mouth-h, 22px);
+  border-radius: var(--mouth-radius, 0 0 50% 50%);
+  background: var(--mouth-bg, #c0392b);
+  top: var(--mouth-top, 155px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  transition: all 0.5s;
+  overflow: hidden;
+}
+
+.teeth {
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 70%;
+  height: 8px;
+  background: #fff;
+  border-radius: 0 0 4px 4px;
+  display: var(--teeth-display, none);
+}
+
+.tongue {
+  position: absolute;
+  bottom: -4px; left: 50%;
+  transform: translateX(-50%);
+  width: 20px;
+  height: 14px;
+  background: #e74c6f;
+  border-radius: 50%;
+  display: var(--tongue-display, none);
+}
+
+.cheek {
+  position: absolute;
+  width: 25px;
+  height: 18px;
+  background: var(--cheek-color, rgba(255,150,150,0.4));
+  border-radius: 50%;
+  top: 130px;
+  z-index: 2;
+  transition: all 0.5s;
+}
+.cheek.left { left: 10px; }
+.cheek.right { right: 10px; }
+
+.face-emoji-overlay {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  font-size: 0;
+  z-index: 20;
+  transition: font-size 0.3s;
+  pointer-events: none;
+}
+
+.face-label {
+  text-align: center;
+  margin-top: 8px;
+  font-size: 1em;
+  font-weight: 700;
+  color: #ffd93d;
+  min-height: 1.5em;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+}
+
+/* Pill flying animation */
+.pill-projectile {
+  position: fixed;
+  font-size: 2em;
+  z-index: 1000;
+  pointer-events: none;
+  transition: none;
+}
+
+/* Combo Area */
+#combo-area {
+  background: rgba(0,0,0,0.3);
+  margin: 0 12px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+
+#combo-area h3 {
+  font-size: 0.85em;
+  color: #aaa;
+  margin-bottom: 8px;
+}
+
+#selected-pills {
+  display: flex;
+  gap: 8px;
+  min-height: 50px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.selected-pill {
+  background: rgba(255,255,255,0.1);
+  border-radius: 12px;
+  padding: 4px 10px;
+  font-size: 0.9em;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.15);
+  transition: all 0.2s;
+}
+.selected-pill:hover { background: rgba(255,80,80,0.3); border-color: #f66; }
+.selected-pill .x { font-size: 0.7em; color: #f66; }
+
+#combo-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+#throw-btn {
+  flex: 1;
+  padding: 12px;
+  font-size: 1.1em;
+  font-weight: 900;
+  background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+  color: #fff;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+  letter-spacing: 2px;
+}
+#throw-btn:hover { transform: scale(1.03); box-shadow: 0 4px 20px rgba(255,100,100,0.4); }
+#throw-btn:active { transform: scale(0.97); }
+#throw-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+#clear-btn {
+  padding: 12px 20px;
+  font-size: 1em;
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 14px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+#clear-btn:hover { background: rgba(255,255,255,0.2); }
+
+/* Pill Grid */
+#pill-section {
+  padding: 12px;
+}
+#pill-section h3 {
+  font-size: 0.85em;
+  color: #aaa;
+  margin-bottom: 8px;
+}
+
+#pill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+#pill-grid::-webkit-scrollbar { width: 6px; }
+#pill-grid::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 3px; }
+#pill-grid::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+
+.pill-card {
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 12px;
+  padding: 8px 6px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.pill-card:hover {
+  background: rgba(255,255,255,0.15);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+}
+.pill-card:active { transform: scale(0.95); }
+.pill-card .pill-icon { font-size: 1.8em; }
+.pill-card .pill-name { font-size: 0.65em; margin-top: 2px; color: #ccc; line-height: 1.2; }
+
+/* History */
+#history {
+  padding: 0 12px 20px;
+}
+#history h3 { font-size: 0.85em; color: #aaa; margin-bottom: 6px; }
+#history-list {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+.history-item {
+  flex-shrink: 0;
+  background: rgba(255,255,255,0.06);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 0.75em;
+  text-align: center;
+  min-width: 80px;
+}
+.history-item .hi-pills { font-size: 1.2em; }
+.history-item .hi-result { color: #ffd93d; margin-top: 2px; }
+
+/* Impact effect */
+@keyframes impact {
+  0% { transform: translate(-50%,-50%) scale(0.5); opacity: 1; }
+  100% { transform: translate(-50%,-50%) scale(3); opacity: 0; }
+}
+.impact-ring {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 80px; height: 80px;
+  border: 4px solid #ffd93d;
+  border-radius: 50%;
+  animation: impact 0.6s ease-out forwards;
+  pointer-events: none;
+  z-index: 50;
+}
+
+@keyframes faceShake {
+  0%,100% { transform: translateX(0); }
+  20% { transform: translateX(-8px) rotate(-3deg); }
+  40% { transform: translateX(8px) rotate(3deg); }
+  60% { transform: translateX(-5px) rotate(-2deg); }
+  80% { transform: translateX(5px) rotate(1deg); }
+}
+.face-shake { animation: faceShake 0.5s ease; }
+
+@keyframes fireAnim {
+  0%,100% { text-shadow: 0 0 10px #f80, 0 0 20px #f60; }
+  50% { text-shadow: 0 0 20px #f80, 0 0 40px #f60, 0 0 60px #f40; }
+}
+
+@keyframes iceGlow {
+  0%,100% { box-shadow: inset 0 0 20px rgba(100,200,255,0.3); }
+  50% { box-shadow: inset 0 0 40px rgba(100,200,255,0.6); }
+}
+
+@keyframes sparkle {
+  0%,100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.1); }
+}
+
+@keyframes rainbowBg {
+  0% { filter: hue-rotate(0deg); }
+  100% { filter: hue-rotate(360deg); }
+}
+
+@keyframes ghostFloat {
+  0%,100% { transform: translateY(0); opacity: 0.8; }
+  50% { transform: translateY(-10px); opacity: 0.5; }
+}
+
+@keyframes zombiePulse {
+  0%,100% { filter: brightness(1) saturate(1); }
+  50% { filter: brightness(0.7) saturate(1.5); }
+}
+
+@keyframes glitch {
+  0%,100% { transform: translate(0); filter: none; }
+  20% { transform: translate(-3px, 2px); filter: hue-rotate(90deg); }
+  40% { transform: translate(3px, -2px); filter: hue-rotate(180deg); }
+  60% { transform: translate(-2px, -1px); filter: hue-rotate(270deg); }
+  80% { transform: translate(2px, 1px); filter: hue-rotate(45deg); }
+}
+
+@keyframes cyberScan {
+  0% { background-position: 0 -200px; }
+  100% { background-position: 0 200px; }
+}
+
+@keyframes melt {
+  0% { border-radius: 50% 50% 45% 45%; }
+  100% { border-radius: 50% 50% 60% 60%; height: 250px; }
+}
+
+@keyframes pulse {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+</style>
+</head>
+<body>
+
+<div id="game-header">
+  <h1>💊 薬投入ゲーム 💊</h1>
+  <div id="score-bar">
+    投げた回数: <span id="throw-count">0</span> ｜
+    発見した顔: <span id="discovered">0</span> / <span id="total-faces">0</span>
+  </div>
+</div>
+
+<div id="face-area">
+  <div id="face-container">
+    <div class="face" id="face">
+      <div class="hair" id="hair"></div>
+      <div class="eyebrow left" id="brow-l"></div>
+      <div class="eyebrow right" id="brow-r"></div>
+      <div class="eye left" id="eye-l">
+        <span class="eye-overlay" id="eye-overlay-l"></span>
+        <div class="pupil" id="pupil-l"></div>
+      </div>
+      <div class="eye right" id="eye-r">
+        <span class="eye-overlay" id="eye-overlay-r"></span>
+        <div class="pupil" id="pupil-r"></div>
+      </div>
+      <div class="nose" id="nose"></div>
+      <div class="mouth" id="mouth">
+        <div class="teeth" id="teeth"></div>
+        <div class="tongue" id="tongue"></div>
+      </div>
+      <div class="cheek left" id="cheek-l"></div>
+      <div class="cheek right" id="cheek-r"></div>
+      <div class="face-effect" id="face-effect"></div>
+      <span class="face-emoji-overlay" id="face-emoji"></span>
+    </div>
+    <div class="face-label" id="face-label">通常の顔</div>
+  </div>
+</div>
+
+<div id="combo-area">
+  <h3>🧪 調合エリア（クリックで錠剤を追加・タップで取り消し）</h3>
+  <div id="selected-pills"></div>
+  <div id="combo-buttons">
+    <button id="throw-btn" disabled>💥 投げる！</button>
+    <button id="clear-btn">🗑 クリア</button>
+  </div>
+</div>
+
+<div id="pill-section">
+  <h3>💊 錠剤一覧（35種類）- クリックで選択</h3>
+  <div id="pill-grid"></div>
+</div>
+
+<div id="history">
+  <h3>📜 変化履歴</h3>
+  <div id="history-list"></div>
+</div>
+
+<script>
+// ===== PILL DEFINITIONS (35) =====
+const pills = [
+  { id:'red',    name:'赤の錠剤',     icon:'💊', color:'#ff4444' },
+  { id:'blue',   name:'青の錠剤',     icon:'💊', color:'#4488ff' },
+  { id:'green',  name:'緑の錠剤',     icon:'💊', color:'#44cc44' },
+  { id:'yellow', name:'黄色の錠剤',   icon:'💊', color:'#ffdd44' },
+  { id:'purple', name:'紫の錠剤',     icon:'💊', color:'#aa44ff' },
+  { id:'orange', name:'オレンジ錠剤', icon:'💊', color:'#ff8844' },
+  { id:'pink',   name:'ピンク錠剤',   icon:'💊', color:'#ff88cc' },
+  { id:'white',  name:'白の錠剤',     icon:'💊', color:'#ffffff' },
+  { id:'black',  name:'黒の錠剤',     icon:'💊', color:'#333333' },
+  { id:'gold',   name:'金の錠剤',     icon:'✨',  color:'#ffd700' },
+  { id:'fire',   name:'炎の錠剤',     icon:'🔥', color:'#ff4400' },
+  { id:'ice',    name:'氷の錠剤',     icon:'❄️',  color:'#88ddff' },
+  { id:'thunder',name:'雷の錠剤',     icon:'⚡', color:'#ffee00' },
+  { id:'water',  name:'水の錠剤',     icon:'💧', color:'#4499ff' },
+  { id:'wind',   name:'風の錠剤',     icon:'🌪️', color:'#aaddcc' },
+  { id:'stone',  name:'石の錠剤',     icon:'🪨', color:'#888888' },
+  { id:'sun',    name:'太陽の錠剤',   icon:'☀️',  color:'#ffaa00' },
+  { id:'moon',   name:'月の錠剤',     icon:'🌙', color:'#8888cc' },
+  { id:'star',   name:'星の錠剤',     icon:'⭐', color:'#ffdd66' },
+  { id:'poison', name:'毒の錠剤',     icon:'💀', color:'#88ff44' },
+  { id:'love',   name:'愛の錠剤',     icon:'💕', color:'#ff66aa' },
+  { id:'anger',  name:'怒りの錠剤',   icon:'😡', color:'#cc2200' },
+  { id:'laugh',  name:'笑いの錠剤',   icon:'😂', color:'#ffcc00' },
+  { id:'tear',   name:'涙の錠剤',     icon:'😭', color:'#6688ff' },
+  { id:'sleep',  name:'眠りの錠剤',   icon:'😴', color:'#6655aa' },
+  { id:'pumpkin',name:'カボチャ錠剤', icon:'🎃', color:'#ff8800' },
+  { id:'alien',  name:'宇宙の錠剤',   icon:'👽', color:'#44ff88' },
+  { id:'robot',  name:'ロボの錠剤',   icon:'🤖', color:'#99aacc' },
+  { id:'zombie', name:'ゾンビの錠剤', icon:'🧟', color:'#668844' },
+  { id:'beast',  name:'獣の錠剤',     icon:'🦁', color:'#cc8833' },
+  { id:'old',    name:'老化の錠剤',   icon:'👴', color:'#ccbbaa' },
+  { id:'baby',   name:'若返りの錠剤', icon:'👶', color:'#ffccaa' },
+  { id:'clown',  name:'道化の錠剤',   icon:'🤡', color:'#ff4466' },
+  { id:'ghost',  name:'幽霊の錠剤',   icon:'👻', color:'#ccccee' },
+  { id:'rainbow',name:'虹の錠剤',     icon:'🌈', color:'#ff88ff' },
+];
+
+// ===== FACE TRANSFORMATION DEFINITIONS (55+) =====
+const transformations = {
+  // --- Single pill effects (35) ---
+  'red':     { label:'真っ赤な怒り顔', skin:'#ff6666', browAngle:-15, mouthType:'grimace', cheek:'rgba(255,0,0,0.3)', effect:'' },
+  'blue':    { label:'冷静なブルー顔', skin:'#88aaff', browAngle:0, mouthType:'flat', eyeColor:'#aaccff', cheek:'rgba(100,150,255,0.3)', effect:'' },
+  'green':   { label:'カエル顔', skin:'#66cc66', eyeSize:1.4, pupilColor:'#003300', mouthType:'wide', cheek:'transparent', effect:'' },
+  'yellow':  { label:'ひまわり顔', skin:'#ffee66', mouthType:'bigsmile', cheek:'rgba(255,200,0,0.4)', eyeColor:'#665500', effect:'' },
+  'purple':  { label:'高貴な紫顔', skin:'#bb88dd', hairColor:'#4a0080', mouthType:'smirk', eyeColor:'#6600aa', effect:'' },
+  'orange':  { label:'みかん顔', skin:'#ffaa44', mouthType:'smile', cheek:'rgba(255,140,0,0.4)', eyeSize:0.8, effect:'' },
+  'pink':    { label:'乙女ピンク顔', skin:'#ffbbcc', cheek:'rgba(255,100,150,0.6)', mouthType:'kiss', eyeEmoji:'✨', effect:'' },
+  'white':   { label:'おばけ白顔', skin:'#f0f0f0', hairColor:'#ddd', eyeColor:'#ccc', pupilColor:'#999', mouthType:'o', cheek:'transparent', effect:'' },
+  'black':   { label:'シャドウ顔', skin:'#2a2a2a', hairColor:'#111', eyeColor:'#444', pupilColor:'#ff0000', mouthType:'flat', cheek:'transparent', effect:'glow-red' },
+  'gold':    { label:'黄金の輝き顔', skin:'#ffd700', hairColor:'#daa520', eyeColor:'#fff8dc', mouthType:'bigsmile', cheek:'rgba(255,215,0,0.5)', effect:'sparkle' },
+  'fire':    { label:'炎の顔🔥', skin:'#ff4400', hairColor:'#ff6600', eyeColor:'#ffcc00', pupilColor:'#ff0000', mouthType:'o', effect:'fire', anim:'fireAnim' },
+  'ice':     { label:'氷結の顔❄️', skin:'#cceeFF', hairColor:'#88bbdd', eyeColor:'#ddeeff', pupilColor:'#4488aa', mouthType:'flat', effect:'ice', anim:'iceGlow' },
+  'thunder': { label:'雷撃ビリビリ顔⚡', skin:'#ffee88', hairColor:'#ffdd00', mouthType:'shock', eyeEmoji:'⚡', effect:'thunder' },
+  'water':   { label:'水に溶ける顔', skin:'#88ccff', eyeSize:1.2, mouthType:'wave', cheek:'rgba(100,180,255,0.4)', effect:'melt' },
+  'wind':    { label:'風に吹かれ顔', skin:'#ddeedd', hairColor:'#aaddbb', browAngle:20, mouthType:'blow', effect:'sway' },
+  'stone':   { label:'石化した顔🪨', skin:'#999', hairColor:'#777', eyeColor:'#aaa', pupilColor:'#666', mouthType:'flat', cheek:'transparent', effect:'stone' },
+  'sun':     { label:'太陽サンサン顔☀️', skin:'#ffcc44', mouthType:'bigsmile', eyeEmoji:'☀️', cheek:'rgba(255,180,0,0.5)', effect:'glow-gold' },
+  'moon':    { label:'月夜のおやすみ顔', skin:'#aaaadd', hairColor:'#555588', mouthType:'sleep', eyeEmoji:'💤', cheek:'rgba(100,100,180,0.3)', effect:'' },
+  'star':    { label:'スター目キラキラ顔', skin:'#ffeedd', eyeEmoji:'⭐', mouthType:'smile', cheek:'rgba(255,220,100,0.4)', effect:'sparkle' },
+  'poison':  { label:'毒々しい顔💀', skin:'#aaffaa', hairColor:'#448844', mouthType:'sick', eyeColor:'#ccff88', pupilColor:'#336600', cheek:'rgba(100,200,0,0.3)', effect:'poison' },
+  'love':    { label:'恋するハート目顔💕', skin:'#ffddee', eyeEmoji:'❤️', mouthType:'kiss', cheek:'rgba(255,100,150,0.6)', effect:'hearts' },
+  'anger':   { label:'激おこプンプン顔', skin:'#ff5544', browAngle:-25, mouthType:'grimace', eyeSize:0.8, pupilColor:'#aa0000', cheek:'rgba(255,0,0,0.4)', effect:'shake' },
+  'laugh':   { label:'大爆笑顔😂', skin:'#ffeecc', mouthType:'laugh', eyeEmoji:'😆', cheek:'rgba(255,180,100,0.4)', effect:'' },
+  'tear':    { label:'大号泣顔😭', skin:'#dde8ff', mouthType:'cry', eyeEmoji:'💧', cheek:'rgba(100,150,255,0.3)', effect:'tears' },
+  'sleep':   { label:'爆睡顔😴', skin:'#eeddff', mouthType:'sleep', eyeEmoji:'💤', browAngle:10, cheek:'rgba(200,180,255,0.3)', effect:'zzz' },
+  'pumpkin': { label:'ジャック・オ・ランタン顔🎃', skin:'#ff8800', eyeShape:'triangle', mouthType:'pumpkin', hairColor:'#446600', cheek:'transparent', effect:'glow-orange' },
+  'alien':   { label:'宇宙人グレイ顔👽', skin:'#ccffcc', eyeSize:1.8, pupilColor:'#000', mouthType:'tiny', hairColor:'transparent', cheek:'transparent', effect:'alien' },
+  'robot':   { label:'ロボット顔🤖', skin:'#c0c0d0', eyeShape:'square', mouthType:'robot', hairColor:'#889', cheek:'transparent', effect:'scan' },
+  'zombie':  { label:'ゾンビ腐敗顔🧟', skin:'#889966', hairColor:'#445533', eyeColor:'#ccddaa', pupilColor:'#556633', mouthType:'zombie', cheek:'rgba(80,100,50,0.3)', effect:'zombie' },
+  'beast':   { label:'ワイルド獣顔🦁', skin:'#ddaa55', hairColor:'#886622', eyeColor:'#ffdd88', pupilColor:'#443300', mouthType:'fangs', cheek:'rgba(200,150,50,0.3)', effect:'' },
+  'old':     { label:'ヨボヨボ老人顔👴', skin:'#e8d8c8', hairColor:'#ccc', eyeSize:0.7, mouthType:'wrinkle', browAngle:15, cheek:'rgba(180,160,140,0.3)', effect:'wrinkle' },
+  'baby':    { label:'ぷにぷに赤ちゃん顔👶', skin:'#ffe8d8', eyeSize:1.5, pupilColor:'#4a3020', mouthType:'pout', cheek:'rgba(255,180,180,0.5)', effect:'baby' },
+  'clown':   { label:'クレイジーピエロ顔🤡', skin:'#fff', noseColor:'#ff0000', noseSize:2, mouthType:'clown', cheek:'rgba(255,0,0,0.5)', hairColor:'#ff4444', effect:'clown' },
+  'ghost':   { label:'透明幽霊顔👻', skin:'rgba(220,220,240,0.6)', hairColor:'transparent', mouthType:'ghost', eyeColor:'rgba(255,255,255,0.8)', cheek:'transparent', effect:'ghost' },
+  'rainbow': { label:'虹色フィーバー顔🌈', skin:'#ffccee', mouthType:'bigsmile', eyeEmoji:'🌈', cheek:'rgba(255,200,255,0.4)', effect:'rainbow' },
+
+  // --- Combination effects (20+) ---
+  'fire+ice':      { label:'蒸気スチーム顔🌫️', skin:'#cccccc', mouthType:'o', eyeColor:'#aaa', effect:'steam', special:true },
+  'red+blue':      { label:'サイバーパンク顔', skin:'#1a1a2e', hairColor:'#ff00ff', eyeColor:'#00ffff', pupilColor:'#ff0088', mouthType:'smirk', effect:'cyber', special:true },
+  'love+poison':   { label:'ヤンデレ顔💔', skin:'#ffddee', eyeEmoji:'🖤', mouthType:'yandere', cheek:'rgba(255,0,100,0.4)', effect:'yandere', special:true },
+  'laugh+tear':    { label:'感動の涙笑い顔', skin:'#ffeedd', mouthType:'laugh', eyeEmoji:'🥹', cheek:'rgba(255,200,150,0.4)', effect:'', special:true },
+  'old+baby':      { label:'タイムパラドックス顔⏳', skin:'#e0d0c0', mouthType:'shock', eyeEmoji:'⏳', effect:'glitch', special:true },
+  'fire+water':    { label:'温泉顔♨️', skin:'#ffddd0', mouthType:'relax', eyeEmoji:'♨️', cheek:'rgba(255,200,180,0.6)', effect:'steam', special:true },
+  'sun+moon':      { label:'日食エクリプス顔🌑', skin:'#2a2a4a', eyeColor:'#ffd700', pupilColor:'#000', mouthType:'mystical', hairColor:'#111133', effect:'eclipse', special:true },
+  'gold+rainbow':  { label:'神々しいゴッド顔✨', skin:'#fff8e0', eyeEmoji:'👑', mouthType:'divine', effect:'divine', special:true },
+  'ghost+zombie':  { label:'アンデッド王顔💀', skin:'#667766', eyeEmoji:'💀', mouthType:'undead', hairColor:'#334433', effect:'undead', special:true },
+  'alien+robot':   { label:'AIロボ宇宙人顔🛸', skin:'#b0c0d0', eyeShape:'square', eyeSize:1.5, mouthType:'digital', effect:'hologram', special:true },
+  'beast+poison':  { label:'キメラ怪獣顔🐉', skin:'#889944', eyeColor:'#ffcc00', pupilColor:'#220000', mouthType:'fangs', hairColor:'#556622', effect:'chimera', special:true },
+  'thunder+water': { label:'感電ビリビリ顔⚡', skin:'#ccddff', eyeEmoji:'💫', mouthType:'shock', effect:'electro', special:true },
+  'sleep+anger':   { label:'寝起き最悪顔😤', skin:'#ffd0cc', browAngle:-20, eyeSize:0.7, mouthType:'grimace', cheek:'rgba(255,100,100,0.4)', effect:'', special:true },
+  'clown+ghost':   { label:'ホラーピエロ顔🎪', skin:'rgba(255,255,255,0.7)', noseColor:'#880000', mouthType:'horror', eyeEmoji:'🔴', effect:'horror', special:true },
+  'star+moon':     { label:'星空ファンタジー顔🌌', skin:'#1a1a3a', eyeEmoji:'✨', hairColor:'#222244', mouthType:'wonder', effect:'starfield', special:true },
+  'love+baby':     { label:'天使ちゃん顔👼', skin:'#fff0ee', eyeEmoji:'💖', mouthType:'pout', cheek:'rgba(255,180,200,0.5)', effect:'angel', special:true },
+  'black+gold':    { label:'ファラオ顔🏛️', skin:'#daa520', hairColor:'#111', eyeColor:'#ffd700', mouthType:'pharaoh', effect:'pharaoh', special:true },
+  'wind+ice':      { label:'ブリザード顔🥶', skin:'#bbddff', hairColor:'#8899aa', mouthType:'freeze', eyeEmoji:'🥶', effect:'blizzard', special:true },
+  'pumpkin+ghost': { label:'ハロウィンキング顔🦇', skin:'#ff9933', eyeEmoji:'🦇', mouthType:'pumpkin', hairColor:'#222', effect:'halloween', special:true },
+  'stone+fire':    { label:'溶岩マグマ顔🌋', skin:'#cc4400', eyeColor:'#ff8800', pupilColor:'#ffcc00', mouthType:'o', effect:'lava', special:true },
+  'purple+gold':   { label:'皇帝エンペラー顔👑', skin:'#ddc8ff', hairColor:'#4a0080', eyeColor:'#ffd700', mouthType:'noble', effect:'emperor', special:true },
+};
+
+// ===== GAME STATE =====
+let selectedPills = [];
+let throwCount = 0;
+let discoveredFaces = new Set();
+const history = [];
+
+const totalFacesEl = document.getElementById('total-faces');
+totalFacesEl.textContent = Object.keys(transformations).length;
+
+// ===== RENDER PILL GRID =====
+const pillGrid = document.getElementById('pill-grid');
+pills.forEach(p => {
+  const card = document.createElement('div');
+  card.className = 'pill-card';
+  card.innerHTML = `<div class="pill-icon" style="filter:drop-shadow(0 0 4px ${p.color})">${p.icon}</div><div class="pill-name">${p.name}</div>`;
+  card.onclick = () => addPill(p);
+  pillGrid.appendChild(card);
+});
+
+// ===== PILL SELECTION =====
+function addPill(pill) {
+  if (selectedPills.length >= 5) return;
+  selectedPills.push(pill);
+  renderSelected();
+}
+
+function removePill(index) {
+  selectedPills.splice(index, 1);
+  renderSelected();
+}
+
+function renderSelected() {
+  const el = document.getElementById('selected-pills');
+  el.innerHTML = selectedPills.length === 0 ? '<span style="color:#666;font-size:0.85em">錠剤を選んでください...</span>' : '';
+  selectedPills.forEach((p, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'selected-pill';
+    chip.innerHTML = `${p.icon} ${p.name} <span class="x">✕</span>`;
+    chip.onclick = () => removePill(i);
+    el.appendChild(chip);
+  });
+  document.getElementById('throw-btn').disabled = selectedPills.length === 0;
+}
+renderSelected();
+
+document.getElementById('clear-btn').onclick = () => { selectedPills = []; renderSelected(); };
+
+// ===== THROWING =====
+document.getElementById('throw-btn').onclick = throwPills;
+
+function throwPills() {
+  if (selectedPills.length === 0) return;
+  const btn = document.getElementById('throw-btn');
+  btn.disabled = true;
+
+  // Determine transformation key
+  const ids = [...new Set(selectedPills.map(p => p.id))].sort();
+  let key = ids.join('+');
+  // Check for known combo, otherwise use first pill
+  if (!transformations[key]) {
+    // Try all pairs
+    for (let i = 0; i < ids.length; i++) {
+      for (let j = i+1; j < ids.length; j++) {
+        const combo = [ids[i], ids[j]].sort().join('+');
+        if (transformations[combo]) { key = combo; break; }
+      }
+    }
+  }
+  if (!transformations[key]) key = ids[0];
+
+  const tf = transformations[key];
+
+  // Animate projectile
+  const faceRect = document.getElementById('face-container').getBoundingClientRect();
+  const targetX = faceRect.left + faceRect.width / 2;
+  const targetY = faceRect.top + faceRect.height / 2;
+
+  const pillEmojis = selectedPills.map(p => p.icon).join('');
+  const proj = document.createElement('div');
+  proj.className = 'pill-projectile';
+  proj.textContent = pillEmojis;
+  proj.style.left = (window.innerWidth / 2) + 'px';
+  proj.style.top = (window.innerHeight - 100) + 'px';
+  document.body.appendChild(proj);
+
+  const startX = window.innerWidth / 2;
+  const startY = window.innerHeight - 100;
+  const duration = 400;
+  const startTime = performance.now();
+
+  function animateProjectile(now) {
+    const elapsed = now - startTime;
+    const t = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const x = startX + (targetX - startX) * eased;
+    const y = startY + (targetY - startY) * eased - Math.sin(t * Math.PI) * 80;
+    proj.style.left = x + 'px';
+    proj.style.top = y + 'px';
+    proj.style.transform = `rotate(${t * 720}deg) scale(${1 - t * 0.3})`;
+    if (t < 1) {
+      requestAnimationFrame(animateProjectile);
+    } else {
+      proj.remove();
+      applyImpact(tf, key);
+    }
+  }
+  requestAnimationFrame(animateProjectile);
+
+  throwCount++;
+  document.getElementById('throw-count').textContent = throwCount;
+
+  if (!discoveredFaces.has(key)) {
+    discoveredFaces.add(key);
+    document.getElementById('discovered').textContent = discoveredFaces.size;
+  }
+
+  history.unshift({ pills: pillEmojis, label: tf.label, key });
+  if (history.length > 20) history.pop();
+  renderHistory();
+
+  selectedPills = [];
+  renderSelected();
+}
+
+// ===== APPLY TRANSFORMATION =====
+function applyImpact(tf, key) {
+  const face = document.getElementById('face');
+  const container = document.getElementById('face-container');
+
+  // Impact ring
+  const ring = document.createElement('div');
+  ring.className = 'impact-ring';
+  container.appendChild(ring);
+  setTimeout(() => ring.remove(), 600);
+
+  // Shake
+  face.classList.add('face-shake');
+  setTimeout(() => face.classList.remove('face-shake'), 500);
+
+  // Apply transformation after brief delay
+  setTimeout(() => applyFace(tf), 200);
+}
+
+function applyFace(tf) {
+  const face = document.getElementById('face');
+  const hair = document.getElementById('hair');
+  const browL = document.getElementById('brow-l');
+  const browR = document.getElementById('brow-r');
+  const eyeL = document.getElementById('eye-l');
+  const eyeR = document.getElementById('eye-r');
+  const pupilL = document.getElementById('pupil-l');
+  const pupilR = document.getElementById('pupil-r');
+  const overlayL = document.getElementById('eye-overlay-l');
+  const overlayR = document.getElementById('eye-overlay-r');
+  const nose = document.getElementById('nose');
+  const mouth = document.getElementById('mouth');
+  const teeth = document.getElementById('teeth');
+  const tongue = document.getElementById('tongue');
+  const cheekL = document.getElementById('cheek-l');
+  const cheekR = document.getElementById('cheek-r');
+  const faceEffect = document.getElementById('face-effect');
+  const faceEmoji = document.getElementById('face-emoji');
+  const label = document.getElementById('face-label');
+
+  // Reset
+  face.style.cssText = '';
+  face.style.animation = '';
+  hair.style.cssText = '';
+  eyeL.style.cssText = ''; eyeR.style.cssText = '';
+  pupilL.style.cssText = ''; pupilR.style.cssText = '';
+  overlayL.style.cssText = ''; overlayR.style.cssText = '';
+  overlayL.textContent = ''; overlayR.textContent = '';
+  nose.style.cssText = '';
+  mouth.style.cssText = '';
+  mouth.className = 'mouth';
+  teeth.style.display = 'none';
+  tongue.style.display = 'none';
+  cheekL.style.cssText = ''; cheekR.style.cssText = '';
+  faceEffect.style.cssText = '';
+  faceEffect.innerHTML = '';
+  faceEmoji.style.fontSize = '0';
+  faceEmoji.textContent = '';
+
+  // Skin
+  if (tf.skin) face.style.background = tf.skin;
+  // Hair
+  if (tf.hairColor !== undefined) hair.style.background = tf.hairColor;
+  // Eyes
+  const es = tf.eyeSize || 1;
+  const ew = 36 * es, eh = 36 * es;
+  [eyeL, eyeR].forEach(e => {
+    e.style.width = ew + 'px';
+    e.style.height = eh + 'px';
+    if (tf.eyeColor) e.style.background = tf.eyeColor;
+    if (tf.eyeShape === 'triangle') {
+      e.style.borderRadius = '0';
+      e.style.clipPath = 'polygon(50% 0%, 0% 100%, 100% 100%)';
+    } else if (tf.eyeShape === 'square') {
+      e.style.borderRadius = '4px';
+    }
+  });
+  // Pupils
+  [pupilL, pupilR].forEach(p => {
+    if (tf.pupilColor) p.style.background = tf.pupilColor;
+  });
+  // Eye emoji
+  if (tf.eyeEmoji) {
+    [overlayL, overlayR].forEach(o => {
+      o.textContent = tf.eyeEmoji;
+      o.style.fontSize = (20 * es) + 'px';
+      o.style.position = 'absolute';
+    });
+    [pupilL, pupilR].forEach(p => p.style.opacity = '0');
+  }
+  // Eyebrows
+  if (tf.browAngle !== undefined) {
+    browL.style.transform = `rotate(${tf.browAngle}deg)`;
+    browR.style.transform = `rotate(${-tf.browAngle}deg)`;
+  }
+  if (tf.browColor) { browL.style.background = tf.browColor; browR.style.background = tf.browColor; }
+  // Cheeks
+  if (tf.cheek) { cheekL.style.background = tf.cheek; cheekR.style.background = tf.cheek; }
+  // Nose
+  if (tf.noseColor) nose.style.background = tf.noseColor;
+  if (tf.noseSize) { nose.style.width = (14 * tf.noseSize) + 'px'; nose.style.height = (18 * tf.noseSize) + 'px'; }
+
+  // Mouth types
+  applyMouth(tf.mouthType || 'smile', mouth, teeth, tongue);
+
+  // Effects
+  applyEffect(tf.effect, face, faceEffect);
+
+  // Label
+  label.textContent = tf.label;
+}
+
+function applyMouth(type, mouth, teeth, tongue) {
+  mouth.style.position = 'absolute';
+  mouth.style.left = '50%';
+  mouth.style.transform = 'translateX(-50%)';
+  mouth.style.zIndex = '3';
+  mouth.style.top = '155px';
+
+  switch(type) {
+    case 'smile':
+      mouth.style.width = '50px'; mouth.style.height = '20px';
+      mouth.style.borderRadius = '0 0 50% 50%'; mouth.style.background = '#c0392b';
+      break;
+    case 'bigsmile':
+      mouth.style.width = '70px'; mouth.style.height = '30px';
+      mouth.style.borderRadius = '0 0 50% 50%'; mouth.style.background = '#c0392b';
+      teeth.style.display = 'block';
+      break;
+    case 'laugh':
+      mouth.style.width = '70px'; mouth.style.height = '35px';
+      mouth.style.borderRadius = '0 0 50% 50%'; mouth.style.background = '#c0392b';
+      teeth.style.display = 'block'; tongue.style.display = 'block';
+      break;
+    case 'grimace':
+      mouth.style.width = '55px'; mouth.style.height = '12px';
+      mouth.style.borderRadius = '4px'; mouth.style.background = '#c0392b';
+      teeth.style.display = 'block';
+      break;
+    case 'flat':
+      mouth.style.width = '40px'; mouth.style.height = '4px';
+      mouth.style.borderRadius = '2px'; mouth.style.background = '#999';
+      break;
+    case 'o':
+      mouth.style.width = '30px'; mouth.style.height = '30px';
+      mouth.style.borderRadius = '50%'; mouth.style.background = '#8b0000';
+      break;
+    case 'shock':
+      mouth.style.width = '35px'; mouth.style.height = '40px';
+      mouth.style.borderRadius = '50%'; mouth.style.background = '#8b0000';
+      break;
+    case 'kiss':
+      mouth.style.width = '18px'; mouth.style.height = '18px';
+      mouth.style.borderRadius = '50%'; mouth.style.background = '#e74c6f';
+      break;
+    case 'smirk':
+      mouth.style.width = '40px'; mouth.style.height = '15px';
+      mouth.style.borderRadius = '0 0 60% 20%'; mouth.style.background = '#993355';
+      break;
+    case 'wide':
+      mouth.style.width = '80px'; mouth.style.height = '20px';
+      mouth.style.borderRadius = '0 0 50% 50%'; mouth.style.background = '#884422';
+      break;
+    case 'tiny':
+      mouth.style.width = '12px'; mouth.style.height = '6px';
+      mouth.style.borderRadius = '50%'; mouth.style.background = '#556';
+      break;
+    case 'cry':
+      mouth.style.width = '40px'; mouth.style.height = '20px';
+      mouth.style.borderRadius = '50% 50% 0 0'; mouth.style.background = '#8b4444';
+      break;
+    case 'sleep':
+      mouth.style.width = '25px'; mouth.style.height = '10px';
+      mouth.style.borderRadius = '50%'; mouth.style.background = '#8b6666';
+      break;
+    case 'sick':
+      mouth.style.width = '35px'; mouth.style.height = '15px';
+      mouth.style.borderRadius = '0 0 50% 50%'; mouth.style.background = '#668844';
+      tongue.style.display = 'block'; tongue.style.background = '#88aa44';
+      break;
+    case 'pumpkin':
+      mouth.style.width = '70px'; mouth.style.height = '25px';
+      mouth.style.background = '#000'; mouth.style.clipPath = 'polygon(0% 0%, 15% 100%, 35% 0%, 50% 100%, 65% 0%, 85% 100%, 100% 0%)';
+      break;
+    case 'robot':
+      mouth.style.width = '50px'; mouth.style.height = '10px';
+      mouth.style.background = '#66ff66'; mouth.style.borderRadius = '2px';
+      mouth.style.boxShadow = '0 0 8px #66ff66';
+      break;
+    case 'zombie':
+      mouth.style.width = '55px'; mouth.style.height = '20px';
+      mouth.style.borderRadius = '0 0 40% 40%'; mouth.style.background = '#553322';
+      teeth.style.display = 'block'; teeth.style.borderRadius = '0';
+      break;
+    case 'fangs':
+      mouth.style.width = '50px'; mouth.style.height = '20px';
+      mouth.style.borderRadius = '0 0 50% 50%'; mouth.style.background = '#662222';
+      teeth.style.display = 'block';
+      break;
+    case 'wrinkle':
+      mouth.style.width = '35px'; mouth.style.height = '8px';
+      mouth.style.borderRadius = '0 0 50% 50%'; mouth.style.background = '#aa8877';
+      break;
+    case 'pout':
+      mouth.style.width = '20px'; mouth.style.height = '15px';
+      mouth.style.borderRadius = '50%'; mouth.style.background = '#dd7788';
+      break;
+    case 'clown':
+      mouth.style.width = '70px'; mouth.style.height = '30px';
+      mouth.style.borderRadius = '0 0 50% 50%'; mouth.style.background = '#ff0000';
+      teeth.style.display = 'block';
+      break;
+    case 'ghost':
+      mouth.style.width = '40px'; mouth.style.height = '25px';
+      mouth.style.borderRadius = '50%'; mouth.style.background = 'rgba(0,0,0,0.3)';
+      break;
+    case 'blow':
+      mouth.style.width = '15px'; mouth.style.height = '15px';
+      mouth.style.borderRadius = '50%'; mouth.style.background = '#aa8888';
+      break;
+    case 'wave':
+      mouth.style.width = '50px'; mouth.style.height = '15px';
+      mouth.style.background = 'transparent';
+      mouth.style.borderBottom = '4px solid #4488aa';
+      mouth.style.borderRadius = '0 0 50% 50%';
+      break;
+    case 'yandere':
+      mouth.style.width = '55px'; mouth.style.height = '20px';
+      mouth.style.borderRadius = '0 0 50% 50%'; mouth.style.background = '#cc0044';
+      teeth.style.display = 'block';
+      break;
+    case 'relax':
+      mouth.style.width = '45px'; mouth.style.height = '12px';
+      mouth.style.borderRadius = '0 0 50% 50%'; mouth.style.background = '#cc8877';
+      break;
+    case 'mystical':
+      mouth.style.width = '30px'; mouth.style.height = '8px';
+      mouth.style.borderRadius = '50%'; mouth.style.background = '#6644aa';
+      mouth.style.boxShadow = '0 0 10px #8866cc';
+      break;
+    case 'divine':
+      mouth.style.width = '50px'; mouth.style.height = '18px';
+      mouth.style.borderRadius = '0 0 50% 50%'; mouth.style.background = '#daa520';
+      mouth.style.boxShadow = '0 0 15px #ffd700';
+      break;
+    case 'undead':
+      mouth.style.width = '55px'; mouth.style.height = '22px';
+      mouth.style.borderRadius = '0 0 30% 30%'; mouth.style.background = '#442211';
+      teeth.style.display = 'block';
+      break;
+    case 'digital':
+      mouth.style.width = '50px'; mouth.style.height = '8px';
+      mouth.style.background = '#00ffcc'; mouth.style.borderRadius = '0';
+      mouth.style.boxShadow = '0 0 10px #00ffcc';
+      break;
+    case 'horror':
+      mouth.style.width = '65px'; mouth.style.height = '35px';
+      mouth.style.borderRadius = '0 0 50% 50%'; mouth.style.background = '#440000';
+      teeth.style.display = 'block';
+      break;
+    case 'wonder':
+      mouth.style.width = '25px'; mouth.style.height = '20px';
+      mouth.style.borderRadius = '50%'; mouth.style.background = '#334';
+      break;
+    case 'pharaoh':
+      mouth.style.width = '40px'; mouth.style.height = '10px';
+      mouth.style.borderRadius = '0 0 50% 50%'; mouth.style.background = '#8b6914';
+      break;
+    case 'freeze':
+      mouth.style.width = '40px'; mouth.style.height = '6px';
+      mouth.style.borderRadius = '3px'; mouth.style.background = '#88bbdd';
+      break;
+    case 'noble':
+      mouth.style.width = '35px'; mouth.style.height = '12px';
+      mouth.style.borderRadius = '0 0 40% 40%'; mouth.style.background = '#7744aa';
+      break;
+    default:
+      mouth.style.width = '50px'; mouth.style.height = '22px';
+      mouth.style.borderRadius = '0 0 50% 50%'; mouth.style.background = '#c0392b';
+  }
+}
+
+function applyEffect(effect, face, faceEffect) {
+  if (!effect) return;
+  switch(effect) {
+    case 'fire':
+      faceEffect.style.background = 'linear-gradient(transparent 40%, rgba(255,100,0,0.3))';
+      faceEffect.innerHTML = '<div style="position:absolute;top:-20px;left:20%;font-size:1.5em;animation:sparkle 0.5s infinite">🔥</div><div style="position:absolute;top:-15px;right:20%;font-size:1.2em;animation:sparkle 0.7s infinite">🔥</div>';
+      face.style.animation = 'pulse 1s infinite';
+      break;
+    case 'ice':
+      faceEffect.style.background = 'linear-gradient(transparent, rgba(100,200,255,0.2))';
+      faceEffect.style.animation = 'iceGlow 2s infinite';
+      faceEffect.innerHTML = '<div style="position:absolute;top:10px;left:15%;font-size:0.8em">❄️</div><div style="position:absolute;top:30px;right:15%;font-size:0.6em">❄️</div>';
+      break;
+    case 'thunder':
+      face.style.animation = 'faceShake 0.3s infinite';
+      faceEffect.innerHTML = '<div style="position:absolute;top:-15px;left:30%;font-size:1.3em">⚡</div>';
+      break;
+    case 'sparkle':
+      faceEffect.innerHTML = '<div style="position:absolute;top:10px;left:10%;font-size:0.8em;animation:sparkle 1s infinite">✨</div><div style="position:absolute;top:50px;right:5%;font-size:0.6em;animation:sparkle 1.3s infinite">✨</div><div style="position:absolute;bottom:30px;left:20%;font-size:0.7em;animation:sparkle 0.8s infinite">✨</div>';
+      break;
+    case 'poison':
+      faceEffect.style.background = 'radial-gradient(transparent 50%, rgba(100,255,0,0.15))';
+      faceEffect.innerHTML = '<div style="position:absolute;bottom:0;left:30%;font-size:0.8em;animation:sparkle 1.5s infinite">☠️</div>';
+      break;
+    case 'hearts':
+      faceEffect.innerHTML = '<div style="position:absolute;top:-10px;left:15%;font-size:1em;animation:sparkle 0.8s infinite">💕</div><div style="position:absolute;top:0;right:10%;font-size:0.7em;animation:sparkle 1.2s infinite">💗</div><div style="position:absolute;top:-20px;left:45%;font-size:0.9em;animation:sparkle 1s infinite">💖</div>';
+      break;
+    case 'tears':
+      faceEffect.innerHTML = '<div style="position:absolute;top:120px;left:22%;font-size:0.7em;animation:ghostFloat 0.8s infinite">💧</div><div style="position:absolute;top:125px;right:22%;font-size:0.7em;animation:ghostFloat 1s infinite">💧</div>';
+      break;
+    case 'zzz':
+      faceEffect.innerHTML = '<div style="position:absolute;top:-10px;right:5%;font-size:1.2em;animation:ghostFloat 2s infinite">💤</div><div style="position:absolute;top:-25px;right:20%;font-size:0.8em;animation:ghostFloat 2.5s infinite">💤</div>';
+      break;
+    case 'shake':
+      face.style.animation = 'faceShake 0.4s infinite';
+      break;
+    case 'stone':
+      face.style.filter = 'saturate(0.2) contrast(0.8)';
+      faceEffect.style.background = 'repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(0,0,0,0.03) 5px, rgba(0,0,0,0.03) 10px)';
+      break;
+    case 'ghost':
+      face.style.animation = 'ghostFloat 2s infinite';
+      face.style.filter = 'brightness(1.2)';
+      break;
+    case 'zombie':
+      face.style.animation = 'zombiePulse 2s infinite';
+      faceEffect.style.background = 'radial-gradient(transparent 60%, rgba(50,80,0,0.2))';
+      break;
+    case 'rainbow':
+      face.style.animation = 'rainbowBg 3s infinite';
+      faceEffect.innerHTML = '<div style="position:absolute;top:-15px;left:30%;font-size:1.2em">🌈</div>';
+      break;
+    case 'glow-red':
+      face.style.boxShadow = '0 0 30px rgba(255,0,0,0.5), inset 0 0 20px rgba(255,0,0,0.2)';
+      break;
+    case 'glow-gold':
+      face.style.boxShadow = '0 0 40px rgba(255,215,0,0.5), inset 0 0 20px rgba(255,215,0,0.2)';
+      break;
+    case 'glow-orange':
+      face.style.boxShadow = '0 0 30px rgba(255,136,0,0.5), inset 0 0 20px rgba(255,136,0,0.2)';
+      break;
+    case 'scan':
+      faceEffect.style.background = 'linear-gradient(transparent 0%, rgba(0,255,100,0.1) 49%, rgba(0,255,100,0.3) 50%, rgba(0,255,100,0.1) 51%, transparent 100%)';
+      faceEffect.style.backgroundSize = '100% 400%';
+      faceEffect.style.animation = 'cyberScan 2s linear infinite';
+      break;
+    case 'alien':
+      face.style.boxShadow = '0 0 30px rgba(0,255,100,0.4)';
+      faceEffect.innerHTML = '<div style="position:absolute;top:-20px;left:40%;font-size:1em;animation:sparkle 1.5s infinite">🛸</div>';
+      break;
+    case 'wrinkle':
+      faceEffect.style.background = 'repeating-linear-gradient(0deg, transparent, transparent 12px, rgba(0,0,0,0.05) 12px, rgba(0,0,0,0.05) 14px)';
+      break;
+    case 'baby':
+      faceEffect.innerHTML = '<div style="position:absolute;top:-15px;left:35%;font-size:1.2em;animation:sparkle 1.5s infinite">🍼</div>';
+      break;
+    case 'clown':
+      faceEffect.innerHTML = '<div style="position:absolute;top:-30px;left:25%;font-size:1.5em">🎪</div>';
+      break;
+    case 'melt':
+      face.style.borderRadius = '50% 50% 60% 60%';
+      faceEffect.style.background = 'linear-gradient(transparent 60%, rgba(100,180,255,0.3))';
+      break;
+    case 'sway':
+      face.style.animation = 'ghostFloat 1.5s infinite';
+      break;
+    case 'steam':
+      faceEffect.innerHTML = '<div style="position:absolute;top:-25px;left:20%;font-size:1em;animation:ghostFloat 1.5s infinite;opacity:0.6">♨️</div><div style="position:absolute;top:-20px;right:20%;font-size:0.8em;animation:ghostFloat 2s infinite;opacity:0.5">♨️</div><div style="position:absolute;top:-30px;left:45%;font-size:0.9em;animation:ghostFloat 1.8s infinite;opacity:0.5">💨</div>';
+      face.style.filter = 'blur(0.5px)';
+      break;
+    case 'cyber':
+      face.style.boxShadow = '0 0 20px rgba(255,0,255,0.5), inset 0 0 15px rgba(0,255,255,0.2)';
+      faceEffect.style.background = 'repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,255,255,0.05) 3px, rgba(0,255,255,0.05) 4px)';
+      break;
+    case 'yandere':
+      faceEffect.innerHTML = '<div style="position:absolute;top:-15px;right:5%;font-size:1em;animation:sparkle 0.5s infinite">🔪</div>';
+      face.style.boxShadow = '0 0 25px rgba(255,0,50,0.4)';
+      break;
+    case 'glitch':
+      face.style.animation = 'glitch 0.5s infinite';
+      break;
+    case 'eclipse':
+      face.style.boxShadow = '0 0 40px rgba(255,215,0,0.4), 0 0 80px rgba(255,215,0,0.2)';
+      faceEffect.style.background = 'radial-gradient(circle, transparent 30%, rgba(255,215,0,0.1) 60%, transparent 80%)';
+      break;
+    case 'divine':
+      face.style.boxShadow = '0 0 50px rgba(255,215,0,0.6), 0 0 100px rgba(255,215,0,0.3)';
+      faceEffect.innerHTML = '<div style="position:absolute;top:-30px;left:35%;font-size:1.5em;animation:sparkle 1s infinite">👑</div><div style="position:absolute;top:5px;left:10%;font-size:0.7em;animation:sparkle 1.3s infinite">✨</div><div style="position:absolute;top:15px;right:8%;font-size:0.6em;animation:sparkle 0.9s infinite">✨</div>';
+      break;
+    case 'undead':
+      face.style.animation = 'zombiePulse 1.5s infinite';
+      faceEffect.innerHTML = '<div style="position:absolute;top:-15px;left:35%;font-size:1.2em;animation:sparkle 2s infinite">💀</div>';
+      face.style.boxShadow = '0 0 20px rgba(0,100,0,0.4)';
+      break;
+    case 'hologram':
+      face.style.boxShadow = '0 0 30px rgba(0,255,200,0.4)';
+      faceEffect.style.background = 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,200,0.05) 2px, rgba(0,255,200,0.05) 3px)';
+      faceEffect.innerHTML = '<div style="position:absolute;top:-20px;left:30%;font-size:1em;animation:sparkle 1.5s infinite">🛸</div>';
+      break;
+    case 'chimera':
+      face.style.boxShadow = '0 0 20px rgba(100,150,0,0.4)';
+      faceEffect.innerHTML = '<div style="position:absolute;top:-20px;left:30%;font-size:1.2em">🐉</div>';
+      face.style.animation = 'pulse 1.5s infinite';
+      break;
+    case 'electro':
+      face.style.animation = 'faceShake 0.2s infinite';
+      faceEffect.innerHTML = '<div style="position:absolute;top:20px;left:5%;font-size:0.8em;animation:sparkle 0.3s infinite">⚡</div><div style="position:absolute;top:60px;right:5%;font-size:0.6em;animation:sparkle 0.4s infinite">⚡</div>';
+      face.style.boxShadow = '0 0 25px rgba(100,150,255,0.5)';
+      break;
+    case 'horror':
+      face.style.boxShadow = '0 0 40px rgba(100,0,0,0.6)';
+      faceEffect.style.background = 'radial-gradient(transparent 40%, rgba(80,0,0,0.3))';
+      break;
+    case 'starfield':
+      face.style.boxShadow = '0 0 40px rgba(100,100,255,0.4)';
+      faceEffect.innerHTML = '<div style="position:absolute;top:10px;left:15%;font-size:0.5em;animation:sparkle 1s infinite">⭐</div><div style="position:absolute;top:40px;right:12%;font-size:0.4em;animation:sparkle 1.5s infinite">✨</div><div style="position:absolute;bottom:40px;left:25%;font-size:0.3em;animation:sparkle 0.8s infinite">⭐</div><div style="position:absolute;top:20px;left:50%;font-size:0.4em;animation:sparkle 1.2s infinite">💫</div>';
+      break;
+    case 'angel':
+      faceEffect.innerHTML = '<div style="position:absolute;top:-35px;left:35%;font-size:1.5em;animation:ghostFloat 2s infinite">😇</div><div style="position:absolute;top:5px;left:5%;font-size:0.8em;animation:sparkle 1s infinite">✨</div><div style="position:absolute;top:10px;right:5%;font-size:0.7em;animation:sparkle 1.3s infinite">✨</div>';
+      face.style.boxShadow = '0 0 40px rgba(255,220,255,0.5)';
+      break;
+    case 'pharaoh':
+      faceEffect.innerHTML = '<div style="position:absolute;top:-30px;left:25%;font-size:1.5em">🏛️</div>';
+      face.style.boxShadow = '0 0 30px rgba(218,165,32,0.5)';
+      break;
+    case 'blizzard':
+      faceEffect.innerHTML = '<div style="position:absolute;top:5px;left:10%;font-size:0.7em;animation:sparkle 0.5s infinite">❄️</div><div style="position:absolute;top:30px;right:8%;font-size:0.5em;animation:sparkle 0.7s infinite">❄️</div><div style="position:absolute;bottom:30px;left:25%;font-size:0.6em;animation:sparkle 0.6s infinite">❄️</div><div style="position:absolute;top:-15px;left:40%;font-size:0.9em;animation:sparkle 0.8s infinite">🌨️</div>';
+      face.style.filter = 'brightness(1.1) saturate(0.7)';
+      face.style.boxShadow = '0 0 30px rgba(150,200,255,0.4)';
+      break;
+    case 'halloween':
+      face.style.boxShadow = '0 0 30px rgba(255,100,0,0.5)';
+      faceEffect.innerHTML = '<div style="position:absolute;top:-25px;left:20%;font-size:1em;animation:ghostFloat 1.5s infinite">🦇</div><div style="position:absolute;top:-20px;right:15%;font-size:0.8em;animation:ghostFloat 2s infinite">🦇</div>';
+      break;
+    case 'lava':
+      faceEffect.style.background = 'linear-gradient(transparent 30%, rgba(255,80,0,0.3))';
+      faceEffect.innerHTML = '<div style="position:absolute;bottom:0;left:20%;font-size:0.8em;animation:pulse 0.8s infinite">🌋</div>';
+      face.style.boxShadow = '0 0 30px rgba(255,60,0,0.5)';
+      face.style.animation = 'pulse 1.2s infinite';
+      break;
+    case 'emperor':
+      face.style.boxShadow = '0 0 40px rgba(150,0,200,0.4), 0 0 80px rgba(255,215,0,0.2)';
+      faceEffect.innerHTML = '<div style="position:absolute;top:-30px;left:32%;font-size:1.5em;animation:sparkle 1.5s infinite">👑</div>';
+      break;
+  }
+}
+
+// ===== HISTORY =====
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  el.innerHTML = '';
+  history.forEach(h => {
+    const item = document.createElement('div');
+    item.className = 'history-item';
+    item.innerHTML = `<div class="hi-pills">${h.pills}</div><div class="hi-result">${h.label}</div>`;
+    el.appendChild(item);
+  });
+}
+
+// ===== INIT: Reset face =====
+applyFace({ skin:'#fdbcb4', hairColor:'#3a2a1a', mouthType:'smile', cheek:'rgba(255,150,150,0.4)', browAngle:0 });
+document.getElementById('face-label').textContent = '通常の顔 — 錠剤を選んで投げよう！';
+</script>
+</body>
+</html>
